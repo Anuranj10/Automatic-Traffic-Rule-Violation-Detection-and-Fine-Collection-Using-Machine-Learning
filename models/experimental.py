@@ -7,6 +7,7 @@ import torch.nn as nn
 
 from models.common import Conv, DWConv
 from utils.google_utils import attempt_download
+import torch.serialization as _torch_serialization
 
 
 class CrossConv(nn.Module):
@@ -116,7 +117,30 @@ def attempt_load(weights, map_location=None):
     model = Ensemble()
     for w in weights if isinstance(weights, list) else [weights]:
         attempt_download(w)
-        ckpt = torch.load(w, map_location=map_location)  # load
+        # Load checkpoint. Newer PyTorch defaults to weights_only=True which
+        # restricts unpickling to safe types. Some older checkpoints require
+        # numpy's internal `_reconstruct` function. If loading fails with that
+        # specific error, add the numpy reconstruct callable to torch's safe
+        # globals and retry (only do this for trusted checkpoints).
+        try:
+            ckpt = torch.load(w, map_location=map_location)  # load
+        except Exception as e:
+            msg = str(e)
+            if 'multiarray._reconstruct' in msg or 'numpy.core.multiarray._reconstruct' in msg:
+                try:
+                    _torch_serialization.add_safe_globals([np.core.multiarray._reconstruct])
+                except Exception:
+                    pass
+                try:
+                    # Retry weight-only load after allowlisting numpy reconstruct
+                    ckpt = torch.load(w, map_location=map_location)
+                except Exception:
+                    # As a last resort (trusted checkpoint only), allow full
+                    # unpickling. This can execute arbitrary code in the
+                    # checkpoint; do this only if you trust the file source.
+                    ckpt = torch.load(w, map_location=map_location, weights_only=False)
+            else:
+                raise
         model.append(ckpt['ema' if ckpt.get('ema') else 'model'].float().fuse().eval())  # FP32 model
 
     # Compatibility updates

@@ -1,0 +1,71 @@
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+
+# Virtual environments
+.venv/
+venv/
+env/
+ENV/
+.venv/*
+
+# Distribution / packaging
+build/
+dist/
+*.egg-info/
+*.egg
+pip-wheel-metadata/
+
+# Installer logs
+pip-log.txt
+pip-delete-this-directory.txt
+
+# Unit test / coverage
+htmlcov/
+.coverage
+.coverage.*
+.cache
+.pytest_cache/
+
+# PyCharm
+.idea/
+
+# VS Code
+.vscode/
+
+# Jupyter
+.ipynb_checkpoints
+
+# macOS
+.DS_Store
+
+# Windows
+Thumbs.db
+
+# Logs
+logs/
+*.log
+
+# Data / outputs (optional - keep if you want to track outputs)
+output/
+runs/
+frames/
+excels/
+
+# Model weights / large binaries
+models/
+weights/
+
+# Secrets / local config
+email_config.json
+.env
+
+# Others
+*.sqlite3
+*.db
+
+# Ignore OneDrive temp files
+~$*
+
+# End of .gitignore

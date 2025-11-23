@@ -19,7 +19,32 @@ import torch
 import torch.nn.functional as F
 from PIL import Image, ExifTags
 from torch.utils.data import Dataset
-from tqdm import tqdm
+try:
+    from tqdm import tqdm
+except Exception:
+    # Provide a minimal tqdm fallback so the code can run without the package installed.
+    class _DummyTqdm:
+        def __init__(self, iterable=None, **kwargs):
+            self.iterable = iterable or []
+            self.desc = kwargs.get('desc', '')
+        def __iter__(self):
+            return iter(self.iterable)
+        def __len__(self):
+            try:
+                return len(self.iterable)
+            except Exception:
+                return 0
+        def close(self):
+            pass
+        def update(self, n=1):
+            pass
+        def __enter__(self):
+            return self
+        def __exit__(self, exc_type, exc, tb):
+            return False
+
+    def tqdm(iterable=None, **kwargs):
+        return _DummyTqdm(iterable, **kwargs)
 
 from utils.general import check_requirements, xyxy2xywh, xywh2xyxy, xywhn2xyxy, xyn2xy, segment2box, segments2boxes, \
     resample_segments, clean_str

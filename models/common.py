@@ -6,7 +6,10 @@ from copy import copy
 from pathlib import Path
 
 import numpy as np
-import pandas as pd
+try:
+    import pandas as pd
+except Exception:
+    pd = None
 import requests
 import torch
 import torch.nn as nn
@@ -362,6 +365,8 @@ class Detections:
 
     def pandas(self):
         # return detections as pandas DataFrames, i.e. print(results.pandas().xyxy[0])
+        if pd is None:
+            raise ImportError("pandas is required for `Detections.pandas()`. Install it with `pip install pandas`.")
         new = copy(self)  # return copy
         ca = 'xmin', 'ymin', 'xmax', 'ymax', 'confidence', 'class', 'name'  # xyxy columns
         cb = 'xcenter', 'ycenter', 'width', 'height', 'confidence', 'class', 'name'  # xywh columns

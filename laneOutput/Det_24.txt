@@ -1,0 +1,6 @@
+laneOutput/Det_24.png
+False
+True
+None
+2
+Signal Breaked

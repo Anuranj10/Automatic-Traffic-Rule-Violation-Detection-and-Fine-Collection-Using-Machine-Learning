@@ -63,31 +63,60 @@ def destroy_Toplevel1():
 class Toplevel1:
     def __init__(self, top=None):
         def ImageModuleGUI(event):
-
-            ImageFileName = filedialog.askopenfilename(initialdir="/", title="Select Video file", filetypes=(
+            ImageFileName = filedialog.askopenfilename(initialdir="/", title="Select Image file", filetypes=(
              ("all files", "*.*"),("PNG files", "*.png"), ("JPG files", "*.jpg"), ("JPEG files", "*.jpeg")))
-            # messagebox.showinfo('Information',
-            #                     'It Can take some time (10 to 15 sec) to \n    Load the model into RAM')
-            print("\n\nPlease wait Loading models .....")
+            if not ImageFileName:
+                return
+            print("\n\nPlease wait — loading models and running detection...")
 
-            start_detecttion_img(ImageFileName)
+            # Run detection in a background thread and open the Detection GUI when done
+            def _run():
+                try:
+                    start_detecttion_img(ImageFileName)
+                except Exception as e:
+                    print('Detection (image) failed:', e)
+
+            th = Thread(target=_run, daemon=True)
+            th.start()
+
             top.destroy()
-            Detection.vp_start_gui()
-            # Thread(target=detect_image, args=(ImageFileName,)).start()
+
+            # Poll for thread completion and open Detection GUI from main thread
+            def _check():
+                if th.is_alive():
+                    root.after(500, _check)
+                else:
+                    Detection.vp_start_gui()
+
+            root.after(500, _check)
 
 
         def VideoModule(event):
             VideoFileName = filedialog.askopenfilename(initialdir="/", title="Select Video file", filetypes=(
             ("MP4 files", "*.mp4"), ("avi files", "*.avi"), ("all files", "*.*")))
-            # messagebox.showinfo('Information',
-            #                 'It Can take some time (10 to 15 sec) to \n    Load the model into RAM')
+            if not VideoFileName:
+                return
+            print("\n\nPlease wait — loading models and running detection...")
 
-            print("\n\nPlease wait Loading models .....")
+            # Run detection in a background thread and open the Detection GUI when done
+            def _run():
+                try:
+                    start_detecttion(VideoFileName)
+                except Exception as e:
+                    print('Detection (video) failed:', e)
 
-            start_detecttion(VideoFileName)
-            # Thread(target=start_detecttion, args=(VideoFileName,)).start()
+            th = Thread(target=_run, daemon=True)
+            th.start()
+
             top.destroy()
-            Detection.vp_start_gui()
+
+            def _check():
+                if th.is_alive():
+                    root.after(500, _check)
+                else:
+                    Detection.vp_start_gui()
+
+            root.after(500, _check)
 
 
 

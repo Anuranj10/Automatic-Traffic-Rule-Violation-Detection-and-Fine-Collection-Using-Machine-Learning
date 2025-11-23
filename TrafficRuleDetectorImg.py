@@ -1,13 +1,34 @@
 import argparse
 import time
 from pathlib import Path
-from prometheus_client import Counter
-import requests
+try:
+    from prometheus_client import Counter
+except Exception:
+    class _DummyCounter:
+        def __init__(self, *a, **k):
+            pass
+        def inc(self, *a, **k):
+            pass
+    Counter = _DummyCounter
+
+try:
+    import requests
+except Exception:
+    class _RequestsStub:
+        def __getattr__(self, name):
+            def _missing(*a, **k):
+                raise ImportError('requests is required for external API calls (platerecognizer). Install requests in the venv to enable.')
+            return _missing
+    requests = _RequestsStub()
 from pprint import pprint
 import random
 import os
 import glob
-from sqlalchemy import false
+try:
+    from sqlalchemy import false
+except Exception:
+    def false():
+        return False
 regions = ['mx', 'in'] # Change to your country
 import cv2
 import torch
@@ -255,12 +276,30 @@ def detect(opt):
                                 imgCounter = imgCounter+1
 
                     
-                cv2.imshow('Output', im0)
-                cv2.waitKey(0)  # 1 millisecond
+                # Only show images if the user requested view display to avoid blocking
+                if view_img and check_imshow():
+                    try:
+                        cv2.imshow('Output', im0)
+                        # short wait so thread doesn't block indefinitely; allow 'q' to quit
+                        if cv2.waitKey(1) & 0xFF == ord('q'):
+                            break
+                    except Exception:
+                        # If display isn't available (headless), skip showing
+                        pass
     
   
     except Exception as e:
         print(e)
+    finally:
+        # ensure OpenCV windows are closed and flush stdout so background thread can finish
+        try:
+            cv2.destroyAllWindows()
+        except Exception:
+            pass
+        try:
+            print('Detection finished')
+        except Exception:
+            pass
     
 def start_detecttion(file=None):
 
@@ -301,4 +340,7 @@ def start_detecttion(file=None):
 
 
 
-start_detecttion(r"F:\Helmet_Number Plate Detection-GUI\final\test_images\498490_1_En_37_Fig2_HTML.png")
+if __name__ == '__main__':
+    # Example/demo invocation (only runs when this file is executed directly).
+    # Comment out or change the path below if you do not have this demo image.
+    start_detecttion(r"C:\Users\Anudeep\OneDrive\Desktop\mini3\Automatic-Traffic-Rule-Violation-Detection-and-Fine-Collection-Using-Machine-Learning\dataset\test\Youth-cong_20170419.jpg")

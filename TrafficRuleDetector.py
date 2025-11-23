@@ -1,13 +1,36 @@
 import argparse
 import time
 from pathlib import Path
-from prometheus_client import Counter
+try:
+    from prometheus_client import Counter
+except Exception:
+    # prometheus_client is optional for local runs; provide a no-op fallback
+    class Counter:
+        def __init__(self, *args, **kwargs):
+            pass
+        def inc(self, *args, **kwargs):
+            pass
+try:
+    import requests
+except Exception:
+    # Provide a minimal requests fallback that raises a clear ImportError when used.
+    class _MissingRequests:
+        def post(self, *args, **kwargs):
+            raise ImportError("The 'requests' package is required. Install it with: python -m pip install requests")
+
+    requests = _MissingRequests()
 import requests
 from pprint import pprint
 import random
 import os
 import glob
-from sqlalchemy import false
+try:
+    from sqlalchemy import false
+except Exception:
+    # SQLAlchemy not installed — provide a small fallback so scripts that
+    # expect `false` can continue in environments without SQLAlchemy.
+    def false():
+        return False
 regions = ['mx', 'in'] # Change to your country
 import cv2
 import torch
